@@ -1,4 +1,4 @@
-# l2w — text-to-weights via TokenVAE + Projector
+# l2w — LLM-to-Weight
 
 Two-stage parameter generation: Stage-1 learns a VAE on tokenised state-dicts,
 Stage-2 learns a text-conditioned Projector that emits the VAE's latent μ.
