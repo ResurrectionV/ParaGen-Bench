@@ -34,11 +34,13 @@ l2w/
 
 ## Quick start (CIFAR-10 / MobileNetV3-Large example)
 
-Pre-requisite: 50 collect ckpts at
-`/data/chl0045/project/baseline/pgen/Recurrent-Parameter-Generation/dataset/cifar10_mobilenetv3/checkpoint/`
+Pre-requisite: a directory of collect ckpts (`*.pth`, each a MobileNetV3-Large
+state_dict trained on CIFAR-10). Point the example at it via env var:
 
 ```bash
-cd /data/chl0045/project/l2w
+export L2W_CIFAR10_MOBILENETV3_CKPT_DIR=/path/to/collect/checkpoint
+export L2W_DATA_ROOT=/path/to/torchvision/data    # CIFAR-10 download/cache root
+
 bash pipeline_cifar10_mobilenetv3.sh 0
 ```
 

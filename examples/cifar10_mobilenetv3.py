@@ -14,9 +14,15 @@ Defines the contract every task module needs:
 
 The trainer/sampler scripts pick up these symbols by `--example
 cifar10_mobilenetv3`. To add a new task, copy this file, rename, and adapt.
+
+Paths are resolved from environment variables so users can drop their own data
+without editing the file:
+    L2W_CIFAR10_MOBILENETV3_CKPT_DIR  — collect ckpts directory  (required)
+    L2W_DATA_ROOT                     — torchvision dataset root (default: ./data)
 """
 from __future__ import annotations
 
+import os
 from pathlib import Path
 
 import torch
@@ -26,9 +32,10 @@ from torch.utils.data import DataLoader, Subset
 
 NAME = "cifar10_mobilenetv3"
 
-CKPT_DIR = Path(
-    "/data/chl0045/project/baseline/pgen/Recurrent-Parameter-Generation/dataset/cifar10_mobilenetv3/checkpoint"
-)
+CKPT_DIR = Path(os.environ.get(
+    "L2W_CIFAR10_MOBILENETV3_CKPT_DIR",
+    "./data/cifar10_mobilenetv3/checkpoint",
+))
 
 PROMPT = "CIFAR-10 image classification, MobileNetV3-Large backbone, 10-way head"
 
@@ -55,7 +62,7 @@ def build_target_model(device: torch.device) -> nn.Module:
 
 
 def make_test_loader(
-    data_root: str = "/data/chl0045/project/benchmark_v2/datasets",
+    data_root: str = os.environ.get("L2W_DATA_ROOT", "./data"),
     batch_size: int = 256,
     n_subset: int = 1024,
 ) -> DataLoader:
