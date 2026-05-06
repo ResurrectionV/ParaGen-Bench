@@ -91,30 +91,3 @@ vae = TokenVAE(layout=layout, dim_per_token=1024,
 sd = generate_state_dict(vae, normalizer, seed=42)              # Stage-1 only
 sd = generate_state_dict(vae, normalizer,
                          projector=proj, prompt="my task description")
-```
-
-## Notes
-
-- `TokenVAE.encode` accepts zero-padded tokens; pad cells contribute zero to
-  the recon loss via the explicit `validity_mask` (no NaN handling needed).
-- `LearnableNormalizer.encode` applies a softplus⁻¹ pre-pass to positive-only
-  keys (currently `running_var`) so the VAE regresses on an unconstrained
-  distribution. The β / log_γ parameters are jointly optimised with the VAE.
-- `merge_with_oracle` (in `scripts/_common.py`) re-injects scalar buffers
-  (`num_batches_tracked` etc.) from a reference ckpt before strict-load eval.
-
-## Implementation choices
-
-l2w shares the broader paradigm of "parameter generation by tokenising
-state-dicts into a Conv1d VAE" with prior work, but the implementation is
-self-contained. Specific design choices below:
-
-| component | l2w |
-|---|---|
-| Positive-only key transform (`running_var`) | **softplus⁻¹** `log(exp(x) − 1)` — invertible, no magic constants |
-| Per-layer pad inside the token sequence | **zero-pad + explicit `validity_mask`** |
-| Per-key normalisation | **`LearnableNormalizer` (`nn.Module`)** — per-key β / softplus(log_γ) initialised from collect-pool stats and jointly optimised with the VAE |
-| Latent reparameterisation | standard VAE `z = μ + T · exp(0.5·log_var) · ε` (no fixed-σ trick) |
-| Structural positional embedding | **`TokenPE`** = layer-index sin/cos ⊕ in-layer-position sin/cos ⊕ learnable module-type embedding (weight / bias / bn_gamma / bn_beta / running_mean / running_var) |
-| Backbone | 1D-Conv stride-2 encoder + ConvTranspose1d decoder (a generic 1D U-Net-style autoencoder) |
-| Sampler | `z ~ N(0, I)` (Stage-1) or `z = Projector(text_emb)` (Stage-1+Stage-2) with optional paraphrase-prompt diversification |
