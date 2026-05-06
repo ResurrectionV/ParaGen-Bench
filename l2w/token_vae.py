@@ -1,21 +1,29 @@
 """Stage-1: TokenVAE — 1D-conv encoder/decoder over tokens [B, D, L].
 
-    tokens [B, D, L]  (NaN at pad positions)
+    tokens [B, D, L]  (zero-padded; companion `validity_mask` marks real cells)
         + structural PE (TokenPE.inject_sum on real tokens)
         ▼
     Encoder: stride-2 Conv1d stack          length L → L/2^depth
         ▼
     flatten → Linear → (μ, logσ²) ∈ R^{B × d_latent}
-        │  reparam:  z = μ + T·σ·ε   (or μ + manual_std·ε  PDiff-style)
+        │  reparam:  z = μ + T·exp(0.5·log_var)·ε        (standard VAE)
         ▼
     Decoder: ConvTranspose1d stack mirroring encoder    length L/2^depth → L
         ▼
     rec [B, D, L]
 
 Loss:
-    recon_loss = mean over non-NaN positions of (rec - tokens)^2
+    recon_loss = mean over (validity_mask==1) cells of (rec - tokens)^2
     kld_loss   = KL( N(μ, σ²) || N(0, I) )
     total      = recon_loss + kld_weight · kld_loss
+
+The validity mask replaces the NaN-pad / `nan_to_num` trick used in pdiff/RPG;
+it is strictly equivalent (pad cells contribute zero to the loss) but keeps
+all tensors in normal float space.
+
+We use the standard VAE reparameterisation (μ + exp(0.5·log_var)·ε) — no
+fixed-noise / `manual_std` trick. Stochasticity is governed by the learned
+log_var head and an optional sampling-time temperature `T`.
 """
 from __future__ import annotations
 
@@ -137,14 +145,15 @@ class TokenVAE(nn.Module):
 
     # ------------------------------------------------------------------ #
     def _pad_seq(self, tokens: torch.Tensor) -> torch.Tensor:
+        """Right-pad along sequence dim with zeros to a multiple of 2^depth."""
         if tokens.shape[-1] == self.seq_len_padded:
             return tokens
         if tokens.shape[-1] != self.seq_len:
             raise ValueError(f"expected last dim {self.seq_len} or {self.seq_len_padded}, "
                              f"got {tokens.shape[-1]}")
         pad_len = self.seq_len_padded - self.seq_len
-        pad = torch.full((tokens.shape[0], tokens.shape[1], pad_len),
-                         float("nan"), dtype=tokens.dtype, device=tokens.device)
+        pad = torch.zeros((tokens.shape[0], tokens.shape[1], pad_len),
+                          dtype=tokens.dtype, device=tokens.device)
         return torch.cat([tokens, pad], dim=-1)
 
     def _crop_seq(self, x: torch.Tensor) -> torch.Tensor:
@@ -152,8 +161,8 @@ class TokenVAE(nn.Module):
 
     # ------------------------------------------------------------------ #
     def encode(self, tokens: torch.Tensor) -> Tuple[torch.Tensor, torch.Tensor]:
-        """tokens: [B, D, seq_len] (NaN pad allowed) → (μ, log_var)."""
-        x = self._pad_seq(tokens).nan_to_num(0.0)
+        """tokens: [B, D, seq_len] (zero-padded; mask is the caller's job) → (μ, log_var)."""
+        x = self._pad_seq(tokens)
         pe = self.pe()                           # [seq_len, D]
         x = x.clone()
         x[..., : self.seq_len] = x[..., : self.seq_len] + pe.t().unsqueeze(0)
@@ -170,13 +179,9 @@ class TokenVAE(nn.Module):
         return self._crop_seq(self.final_layer(h))
 
     @staticmethod
-    def reparameterize(mu, log_var, T: float = 1.0,
-                       manual_std: Optional[float] = None) -> torch.Tensor:
-        """z = μ + std·ε. `manual_std` overrides learned σ; T=0 returns μ."""
-        if manual_std is not None:
-            if manual_std == 0.0:
-                return mu
-            return mu + float(manual_std) * torch.randn_like(mu)
+    def reparameterize(mu, log_var, T: float = 1.0) -> torch.Tensor:
+        """Standard VAE reparam: z = μ + T · exp(0.5·log_var) · ε.
+        T=0 returns μ (deterministic decode)."""
         if T == 0.0:
             return mu
         std = torch.exp(0.5 * log_var) * T
@@ -186,20 +191,34 @@ class TokenVAE(nn.Module):
     def forward(
         self,
         tokens: torch.Tensor,
+        validity_mask: Optional[torch.Tensor] = None,
         T: float = 1.0,
         kld_weight: float = 0.05,
-        manual_std: Optional[float] = None,
     ) -> Dict[str, torch.Tensor]:
-        """Full forward + masked recon + KLD. Returns dict with rec/mu/log_var/z/losses."""
+        """Full forward + masked recon + KLD.
+
+        Args:
+            tokens        : [B, D, seq_len] zero-padded (no NaN)
+            validity_mask : [seq_len, D] or [B, seq_len, D] 0/1 mask of real
+                            (non-pad) cells. If None, every cell counts.
+        """
         mu, log_var = self.encode(tokens)
-        z = self.reparameterize(mu, log_var, T=T, manual_std=manual_std)
+        z = self.reparameterize(mu, log_var, T=T)
         rec = self.decode(z)
 
-        nan_mask = torch.isnan(tokens)
-        diff = rec - tokens.nan_to_num(0.0)
-        diff_sq = diff.pow(2).masked_fill(nan_mask, 0.0)
-        n_valid = (~nan_mask).sum().clamp(min=1)
-        recon_loss = diff_sq.sum() / n_valid
+        diff = rec - tokens
+        if validity_mask is None:
+            recon_loss = diff.pow(2).mean()
+        else:
+            # bring mask to [B, D, seq_len] (matching tokens layout)
+            m = validity_mask
+            if m.dim() == 2:
+                m = m.t().unsqueeze(0).expand_as(diff)            # [seq_len,D]→[1,D,S]
+            elif m.dim() == 3 and m.shape[-1] == self.dim_per_token:
+                m = m.transpose(1, 2)                              # [B,S,D]→[B,D,S]
+            n_valid = m.sum().clamp(min=1)
+            recon_loss = (diff.pow(2) * m).sum() / n_valid
+
         kld_loss = -0.5 * torch.mean(torch.sum(1 + log_var - mu.pow(2) - log_var.exp(), dim=1))
         total = recon_loss + kld_weight * kld_loss
         return {"rec": rec, "mu": mu, "log_var": log_var, "z": z,

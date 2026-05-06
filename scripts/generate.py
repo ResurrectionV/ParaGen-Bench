@@ -1,21 +1,5 @@
-"""Sample N state_dicts from a trained TokenVAE (+ optional Projector) and
-evaluate each against the task's downstream metric.
-
-Two modes:
-  - Stage-1 only:    z ~ N(0, I)
-  - Stage-1+Stage-2: prompt → projector → μ ; z = μ + std·ε  (std=mem_noise)
-
-Usage:
-    # Stage-1 only
-    python scripts/generate.py --example cifar10_mobilenetv3 \
-        --vae_ckpt runs/cifar10_mobilenetv3/stage1/vae_last.pt \
-        --n_samples 8 --out_dir runs/cifar10_mobilenetv3/eval_stage1_only
-
-    # Stage-1 + Stage-2 (prompt-conditioned)
-    python scripts/generate.py --example cifar10_mobilenetv3 \
-        --vae_ckpt  runs/cifar10_mobilenetv3/stage1/vae_last.pt \
-        --proj_ckpt runs/cifar10_mobilenetv3/stage2/projector.pt \
-        --prompts paraphrase_8  --out_dir runs/cifar10_mobilenetv3/eval_stage2
+"""Sample N state_dicts from a trained TokenVAE (+ optional Projector)
+and evaluate each against the task's downstream metric.
 """
 from __future__ import annotations
 
@@ -30,8 +14,8 @@ import torch
 from _common import REPO_ROOT, load_example, load_ckpt_state_dict, merge_with_oracle
 sys.path.insert(0, str(REPO_ROOT))
 from l2w import (
-    TokenVAE, Projector,
-    sample_state_dict, generate_state_dict, encode_prompt,
+    LearnableNormalizer, TokenVAE, Projector,
+    sample_state_dict, encode_prompt,
 )
 
 
@@ -39,16 +23,13 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--example", required=True)
     ap.add_argument("--vae_ckpt", type=Path, required=True)
-    ap.add_argument("--proj_ckpt", type=Path, default=None,
-                    help="if set, run Stage-1+Stage-2 with this Projector")
+    ap.add_argument("--proj_ckpt", type=Path, default=None)
     ap.add_argument("--out_dir", type=Path, required=True)
 
     ap.add_argument("--n_samples", type=int, default=8)
     ap.add_argument("--prompts", default="single",
-                    choices=["single", "paraphrase_8"],
-                    help="single = task.PROMPT; paraphrase_8 = task.SAMPLE_PROMPTS")
-    ap.add_argument("--mem_noise", type=float, default=0.0,
-                    help="add Gaussian noise to projected μ (Stage-2 mode only)")
+                    choices=["single", "paraphrase_8"])
+    ap.add_argument("--mem_noise", type=float, default=0.0)
     ap.add_argument("--device", default="cuda" if torch.cuda.is_available() else "cpu")
     ap.add_argument("--seed", type=int, default=42)
     args = ap.parse_args()
@@ -63,9 +44,9 @@ def main():
 
     task = load_example(args.example)
 
-    # ---- 1) load VAE ----
+    # ---- VAE + normaliser ----
     bundle = torch.load(args.vae_ckpt, map_location="cpu", weights_only=False)
-    sa = bundle["args"]; layout = bundle["layout"]; stats = bundle["stats"]
+    sa = bundle["args"]; layout = bundle["layout"]
     vae = TokenVAE(
         layout=layout, dim_per_token=sa["dim_per_token"],
         channels=tuple(sa["vae_channels"]), d_latent=sa["d_latent"],
@@ -74,17 +55,19 @@ def main():
         pe_d_pos=sa.get("pe_d_pos", 32),
         pe_d_type=sa.get("pe_d_type", 32),
     ).to(device).eval()
-    vae.load_state_dict(bundle["model"])
-    print(f"==> loaded VAE from {args.vae_ckpt}  d_latent={vae.d_latent}")
+    vae.load_state_dict(bundle["vae"])
+    normalizer = LearnableNormalizer(keys=layout.keys).to(device).eval()
+    normalizer.load_state_dict(bundle["normalizer"])
+    print(f"==> loaded VAE + normaliser from {args.vae_ckpt}  d_latent={vae.d_latent}")
 
-    # ---- 2) load Projector (optional) ----
-    proj = None; text_emb = None; prompts = None
+    # ---- Projector (optional) ----
+    proj = None; text_embs = None; prompts = None
     if args.proj_ckpt is not None:
         pb = torch.load(args.proj_ckpt, map_location="cpu", weights_only=False)
         proj = Projector(d_in=pb["d_in"], d_out=pb["d_out"],
                           d_hidden=pb["args"].get("d_hidden", 4096),
                           n_hidden=pb["args"].get("n_hidden", 2)).to(device).eval()
-        proj.load_state_dict(pb["model"])
+        proj.load_state_dict(pb["projector"])
         text_encoder = pb.get("text_encoder", "sentence-transformers/all-MiniLM-L12-v2")
         if args.prompts == "single":
             prompts = [task.PROMPT] * args.n_samples
@@ -92,22 +75,18 @@ def main():
             prompts = list(task.SAMPLE_PROMPTS[: args.n_samples])
             while len(prompts) < args.n_samples:
                 prompts.append(task.PROMPT)
-        print(f"==> loaded Projector from {args.proj_ckpt}; prompts mode = {args.prompts}")
-        # cache prompt embs
-        text_embs = []
-        for p in prompts:
-            text_embs.append(encode_prompt(p, model_name=text_encoder,
-                                            device=str(device)))
-        text_embs = torch.stack(text_embs, dim=0).to(device)         # [N, d_in]
+        print(f"==> loaded Projector from {args.proj_ckpt}; prompts={args.prompts}")
+        text_embs = torch.stack(
+            [encode_prompt(p, model_name=text_encoder, device=str(device)) for p in prompts],
+            dim=0,
+        ).to(device)
     else:
         print(f"==> no Projector — sampling z ~ N(0, I) (Stage-1 only)")
 
-    # ---- 3) sample N → save ----
-    # use first oracle ckpt to fill non-float / scalar buffers (num_batches_tracked etc.)
+    # ---- sample N → save ----
     ckpt_paths = sorted(Path(task.CKPT_DIR).glob("*.pth"))
     oracle_full = load_ckpt_state_dict(ckpt_paths[0])
-    norms = []
-    saved = []
+    norms = []; saved = []
     with torch.no_grad():
         for i in range(args.n_samples):
             torch.manual_seed(args.seed + 1000 * (i + 1))
@@ -115,18 +94,17 @@ def main():
                 mu = proj(text_embs[i:i+1])
                 if args.mem_noise > 0:
                     mu = mu + args.mem_noise * torch.randn_like(mu)
-                gen_sd = sample_state_dict(vae, stats, z=mu)
+                gen_sd = sample_state_dict(vae, normalizer, z=mu)
             else:
-                gen_sd = sample_state_dict(vae, stats)
+                gen_sd = sample_state_dict(vae, normalizer)
             full = merge_with_oracle(gen_sd, oracle_full)
             norms.append(sum(v.abs().mean().item() for v in gen_sd.values()) / len(gen_sd))
             p = gen_dir / f"gen_{i:02d}.pth"
             torch.save(full, p)
             saved.append(p)
-    print(f"==> saved {len(saved)} state_dicts to {gen_dir}  "
-          f"mean|param|={np.mean(norms):.4f}")
+    print(f"==> saved {len(saved)} → {gen_dir}  mean|param|={np.mean(norms):.4f}")
 
-    # ---- 4) downstream eval ----
+    # ---- downstream eval ----
     print(f"==> running task eval ..")
     eval_model = task.build_target_model(device)
     test_loader = task.make_test_loader()
@@ -138,9 +116,9 @@ def main():
         eval_model.load_state_dict(sd, strict=True)
         m = task.evaluate(eval_model, test_loader, device)
         metrics.append({**m, "ckpt": str(p)})
-        print(f"  {p.name}: " + ", ".join(f"{k}={v:.4f}" for k, v in m.items() if isinstance(v, (int, float))))
+        print(f"  {p.name}: " + ", ".join(
+            f"{k}={v:.4f}" for k, v in m.items() if isinstance(v, (int, float))))
 
-    # ---- 5) summary ----
     accs = [m["acc"] for m in metrics if "acc" in m]
     summary = {"task": task.NAME, "n_samples": len(metrics),
                "metric": "acc", "values": accs, "samples": metrics,

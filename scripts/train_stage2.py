@@ -1,17 +1,6 @@
 """Stage-2: train Projector(prompt_emb → μ).
 
-Single-prompt setting (default for the cifar10 example): all collect ckpts
-are mapped to the same prompt; Projector learns a centroid latent.
-For multi-prompt setups, the example module can expose `iter_prompt_pairs()`
-yielding (text_emb, target_mu) pairs — TODO.
-
-Pre-requisites: a Stage-1 vae_last.pt produced by `scripts/train_stage1.py`.
-
-Usage:
-    python scripts/train_stage2.py --example cifar10_mobilenetv3 \
-        --vae_ckpt runs/cifar10_mobilenetv3/stage1/vae_last.pt \
-        --out_dir  runs/cifar10_mobilenetv3/stage2 \
-        --epochs 50 --lr 1e-4
+Uses the LearnableNormalizer + VAE saved by Stage-1.
 """
 from __future__ import annotations
 
@@ -27,8 +16,8 @@ from tqdm.auto import tqdm
 from _common import REPO_ROOT, load_example, load_ckpt_state_dict
 sys.path.insert(0, str(REPO_ROOT))
 from l2w import (
-    filter_ckpt, normalize_ckpt, tokenize_state_dict,
-    TokenVAE, Projector, encode_prompt,
+    filter_ckpt, LearnableNormalizer,
+    tokenize_state_dict, TokenVAE, Projector, encode_prompt,
 )
 
 
@@ -54,10 +43,9 @@ def main():
 
     task = load_example(args.example)
 
-    # 1) load Stage-1 VAE (frozen)
+    # 1) load Stage-1 VAE + normaliser
     bundle = torch.load(args.vae_ckpt, map_location="cpu", weights_only=False)
-    sa = bundle["args"]
-    layout = bundle["layout"]; stats = bundle["stats"]
+    sa = bundle["args"]; layout = bundle["layout"]
     vae = TokenVAE(
         layout=layout, dim_per_token=sa["dim_per_token"],
         channels=tuple(sa["vae_channels"]), d_latent=sa["d_latent"],
@@ -66,12 +54,17 @@ def main():
         pe_d_pos=sa.get("pe_d_pos", 32),
         pe_d_type=sa.get("pe_d_type", 32),
     ).to(device).eval()
-    vae.load_state_dict(bundle["model"])
+    vae.load_state_dict(bundle["vae"])
     for p in vae.parameters():
         p.requires_grad_(False)
-    print(f"==> loaded VAE from {args.vae_ckpt}  d_latent={vae.d_latent}")
 
-    # 2) compute target μs for every collect ckpt by encoding through VAE
+    normalizer = LearnableNormalizer(keys=layout.keys).to(device).eval()
+    normalizer.load_state_dict(bundle["normalizer"])
+    for p in normalizer.parameters():
+        p.requires_grad_(False)
+    print(f"==> loaded VAE + normaliser from {args.vae_ckpt}  d_latent={vae.d_latent}")
+
+    # 2) target μs from collect ckpts
     ckpt_paths = sorted(Path(task.CKPT_DIR).glob("*.pth"))
     print(f"==> encoding {len(ckpt_paths)} collect ckpts → target μs ..")
     target_mus = []
@@ -79,38 +72,36 @@ def main():
         for p in ckpt_paths:
             sd = load_ckpt_state_dict(p)
             fl = filter_ckpt(sd, exclude_keys=getattr(task, "EXCLUDE_KEYS", ()))
-            norm = normalize_ckpt(fl, stats)
-            tokens, _ = tokenize_state_dict(norm, dim_per_token=sa["dim_per_token"])
-            x = tokens.t().unsqueeze(0).to(device)         # [1, D, seq_len]
-            mu, _ = vae.encode(x)                           # [1, d_latent]
+            normed = normalizer.encode({k: v.to(device) for k, v in fl.items()})
+            normed_cpu = {k: v.detach().cpu() for k, v in normed.items()}
+            tokens, _ = tokenize_state_dict(normed_cpu, dim_per_token=sa["dim_per_token"])
+            x = tokens.t().unsqueeze(0).to(device)
+            mu, _ = vae.encode(x)
             target_mus.append(mu[0].cpu())
-    target_mus = torch.stack(target_mus, dim=0).to(device)  # [N, d_latent]
+    target_mus = torch.stack(target_mus, dim=0).to(device)
     print(f"    target μ stats: mean={target_mus.mean().item():+.3f} "
           f"std={target_mus.std().item():.3f}")
 
-    # 3) build prompt embedding (single prompt for this minimal example)
+    # 3) prompt embedding
     print(f"==> encoding prompt via {args.text_encoder}")
     prompt_emb = encode_prompt(task.PROMPT, model_name=args.text_encoder, device=str(device))
     d_in = prompt_emb.size(-1)
-    prompt_emb = prompt_emb.unsqueeze(0).to(device)        # [1, d_in]
+    prompt_emb = prompt_emb.unsqueeze(0).to(device)
     print(f"    prompt emb dim={d_in}")
 
-    # 4) Projector
     proj = Projector(d_in=d_in, d_out=vae.d_latent,
                      d_hidden=args.d_hidden, n_hidden=args.n_hidden).to(device)
     print(f"==> Projector params: {proj.num_params()/1e6:.2f}M")
     opt = torch.optim.AdamW(proj.parameters(), lr=args.lr,
                              weight_decay=args.weight_decay)
 
-    # 5) train: regress projected μ to the mean target (or to each ckpt μ in
-    #    rotation if you want diversity later — keep it simple for now).
     target_mean = target_mus.mean(dim=0, keepdim=True)
     history = []
     pbar = tqdm(range(1, args.epochs + 1), desc="epoch", unit="ep")
     for epoch in pbar:
         proj.train()
         opt.zero_grad(set_to_none=True)
-        mu_pred = proj(prompt_emb)                          # [1, d_latent]
+        mu_pred = proj(prompt_emb)
         loss = F.mse_loss(mu_pred, target_mean)
         loss.backward()
         opt.step()
@@ -118,7 +109,7 @@ def main():
         pbar.set_postfix(mse=f"{loss.item():.5f}")
     pbar.close()
 
-    torch.save({"model": proj.state_dict(),
+    torch.save({"projector": proj.state_dict(),
                 "args": vars(args),
                 "d_in": d_in, "d_out": vae.d_latent,
                 "text_encoder": args.text_encoder,

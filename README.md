@@ -68,23 +68,53 @@ Then run any of the 3 CLI scripts with `--example <new_task_name>`.
 ```python
 import torch
 from l2w import (
-    filter_ckpt, compute_stats, normalize_ckpt, tokenize_state_dict,
+    filter_ckpt, LearnableNormalizer,
+    tokenize_state_dict, make_validity_mask,
     TokenVAE, generate_state_dict,
 )
 
-# offline pre-processing
+# 1) filter + per-key learnable affine (init from collect)
 filtered = [filter_ckpt(sd) for sd in raw_ckpts]
-stats = compute_stats(filtered)
-norm  = normalize_ckpt(filtered[0], stats)
-tokens, layout = tokenize_state_dict(norm, dim_per_token=1024)
+normalizer = LearnableNormalizer.from_collect(filtered)
 
-# build model from layout
+# 2) tokenise (zero-pad; mask drives the recon loss)
+normed = normalizer.encode(filtered[0])
+tokens, layout = tokenize_state_dict(normed, dim_per_token=1024)
+mask = make_validity_mask(layout)
+
+# 3) build VAE (the normaliser trains jointly with it)
 vae = TokenVAE(layout=layout, dim_per_token=1024,
-               channels=(64,128,256,256), d_latent=256, kernel_size=7)
-# … train (see scripts/train_stage1.py) …
+               channels=(64, 128, 256, 256), d_latent=256, kernel_size=7)
+# … train (see scripts/train_stage1.py); pass `validity_mask=mask` to vae(...) …
 
-# inference
-sd = generate_state_dict(vae, stats, seed=42)            # Stage-1 only
-# or
-sd = generate_state_dict(vae, stats, projector=proj, prompt="my task description")
+# 4) inference
+sd = generate_state_dict(vae, normalizer, seed=42)              # Stage-1 only
+sd = generate_state_dict(vae, normalizer,
+                         projector=proj, prompt="my task description")
 ```
+
+## Notes
+
+- `TokenVAE.encode` accepts zero-padded tokens; pad cells contribute zero to
+  the recon loss via the explicit `validity_mask` (no NaN handling needed).
+- `LearnableNormalizer.encode` applies a softplus⁻¹ pre-pass to positive-only
+  keys (currently `running_var`) so the VAE regresses on an unconstrained
+  distribution. The β / log_γ parameters are jointly optimised with the VAE.
+- `merge_with_oracle` (in `scripts/_common.py`) re-injects scalar buffers
+  (`num_batches_tracked` etc.) from a reference ckpt before strict-load eval.
+
+## Implementation choices
+
+l2w shares the broader paradigm of "parameter generation by tokenising
+state-dicts into a Conv1d VAE" with prior work, but the implementation is
+self-contained. Specific design choices below:
+
+| component | l2w |
+|---|---|
+| Positive-only key transform (`running_var`) | **softplus⁻¹** `log(exp(x) − 1)` — invertible, no magic constants |
+| Per-layer pad inside the token sequence | **zero-pad + explicit `validity_mask`** |
+| Per-key normalisation | **`LearnableNormalizer` (`nn.Module`)** — per-key β / softplus(log_γ) initialised from collect-pool stats and jointly optimised with the VAE |
+| Latent reparameterisation | standard VAE `z = μ + T · exp(0.5·log_var) · ε` (no fixed-σ trick) |
+| Structural positional embedding | **`TokenPE`** = layer-index sin/cos ⊕ in-layer-position sin/cos ⊕ learnable module-type embedding (weight / bias / bn_gamma / bn_beta / running_mean / running_var) |
+| Backbone | 1D-Conv stride-2 encoder + ConvTranspose1d decoder (a generic 1D U-Net-style autoencoder) |
+| Sampler | `z ~ N(0, I)` (Stage-1) or `z = Projector(text_emb)` (Stage-1+Stage-2) with optional paraphrase-prompt diversification |
