@@ -1,17 +1,4 @@
 # l2w — LLM-to-Weight
-
-Two-stage parameter generation: Stage-1 learns a VAE on tokenised state-dicts,
-Stage-2 learns a text-conditioned Projector that emits the VAE's latent μ.
-Inference is a single forward pass.
-
-```
-state_dict ──tokenize──► tokens ──TokenVAE──► z (latent)
-                                              ▲
-                                              │ Projector(text_embedding)
-                                              │
-                                          prompt
-```
-
 ## Layout
 
 ```
@@ -101,12 +88,3 @@ sd = generate_state_dict(vae, stats, seed=42)            # Stage-1 only
 # or
 sd = generate_state_dict(vae, stats, projector=proj, prompt="my task description")
 ```
-
-## Notes
-
-- `TokenVAE.encode` accepts NaN-padded tokens; padding contributes 0 to recon loss
-  via the mask in `forward()`.
-- `compute_stats` log-pivots `running_var` keys so the VAE regresses on a
-  near-Gaussian distribution — important for any model using BatchNorm.
-- `merge_with_oracle` (in `scripts/_common.py`) re-injects scalar buffers
-  (`num_batches_tracked` etc.) from a reference ckpt before strict-load eval.
