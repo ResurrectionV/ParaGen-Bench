@@ -1,0 +1,40 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+*.egg
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Virtual envs
+.venv/
+venv/
+env/
+
+# OS / editor
+.DS_Store
+*.swp
+.idea/
+.vscode/
+
+# Training outputs
+runs/
+outputs/
+checkpoint/
+checkpoints/
+
+# Generated / large binaries
+*.pt
+*.pth
+*.safetensors
+*.ckpt
+*.npy
+
+# Logs
+*.log
+logs/
+
+# Local notes
+notes/
+TODO.md
