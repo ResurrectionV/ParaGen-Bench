@@ -1,4 +1,4 @@
-# l2w — LLM-to-Weight
+# LPG — LLM-to-Weight
 ## Layout
 
 ```
