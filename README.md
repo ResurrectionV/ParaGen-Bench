@@ -1,4 +1,4 @@
-# LPG — LLM-to-Weight
+# LPG — LLM-instructed Parameter Generation
 ## Layout
 
 ```
