@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# End-to-end l2w pipeline on CIFAR-10 / MobileNetV3-Large.
+# End-to-end LPG pipeline on CIFAR-10 / MobileNetV3-Large.
 #
 #   1. Stage-1: train TokenVAE on the 50 collect ckpts
 #   2. Stage-2: train Projector(prompt → μ)
 #   3. Generate: sample N state_dicts (Stage-1 only AND Stage-1+Stage-2)
 #                and evaluate each on the CIFAR-10 val set
 #
-# Run from the l2w/ root:
+# Run from the repository root:
 #     bash pipeline_cifar10_mobilenetv3.sh [GPU_ID]
 #
 # Default GPU = 0. Override per-stage knobs with env vars (EPOCHS, BS, ...).

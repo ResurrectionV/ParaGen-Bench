@@ -18,7 +18,7 @@ def load_example(name: str):
     p = REPO_ROOT / "examples" / f"{name}.py"
     if not p.is_file():
         raise FileNotFoundError(f"no example task at {p}")
-    spec = importlib.util.spec_from_file_location(f"l2w_example_{name}", str(p))
+    spec = importlib.util.spec_from_file_location(f"lpg_example_{name}", str(p))
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
     return mod

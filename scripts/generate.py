@@ -13,7 +13,7 @@ import torch
 
 from _common import REPO_ROOT, load_example, load_ckpt_state_dict, merge_with_oracle
 sys.path.insert(0, str(REPO_ROOT))
-from l2w import (
+from lpg import (
     LearnableNormalizer, TokenVAE, Projector,
     sample_state_dict, encode_prompt,
 )

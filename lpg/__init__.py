@@ -1,4 +1,4 @@
-"""l2w — text-to-weights via TokenVAE + Projector.
+"""LPG — text-to-weights via TokenVAE + Projector.
 
 Pipeline:
     state_dict ──filter──► raw_dict ──LearnableNormalizer──► normalised

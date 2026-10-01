@@ -2,8 +2,8 @@
 ## Layout
 
 ```
-l2w/
-├── l2w/                          # the package
+.
+├── lpg/                          # the package
 │   ├── tokenize.py               # state_dict ↔ tokens, normalize, layout
 │   ├── pe.py                     # structural positional embedding
 │   ├── token_vae.py              # Stage-1 TokenVAE

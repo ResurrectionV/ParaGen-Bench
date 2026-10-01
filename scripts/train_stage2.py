@@ -15,7 +15,7 @@ from tqdm.auto import tqdm
 
 from _common import REPO_ROOT, load_example, load_ckpt_state_dict
 sys.path.insert(0, str(REPO_ROOT))
-from l2w import (
+from lpg import (
     filter_ckpt, LearnableNormalizer,
     tokenize_state_dict, TokenVAE, Projector, encode_prompt,
 )

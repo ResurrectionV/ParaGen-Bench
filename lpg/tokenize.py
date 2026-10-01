@@ -1,4 +1,4 @@
-"""state_dict ↔ token-sequence pipeline (l2w-flavour).
+"""state_dict ↔ token-sequence pipeline (LPG-flavour).
 
 Pipeline:
 
