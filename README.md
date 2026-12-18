@@ -12,8 +12,6 @@ A Benchmark for Neural Network Parameter Generation (ICLR 2027)
 <a href="#citation">Citation</a>
 </p>
 
-<!-- TODO: overview figure (Figure 1 of the paper) -->
-
 ## News
 
 - **[2026-12]** The benchmark dataset is available
@@ -22,6 +20,10 @@ A Benchmark for Neural Network Parameter Generation (ICLR 2027)
   ([OpenReview](https://openreview.net/forum?id=Bei9paiRkB))
 
 ## Overview
+
+<p align="center">
+<img src="figures/Overview.png" alt="Overview of ParaGen-Bench" width="100%">
+</p>
 
 Neural network parameter generation is a paradigm of producing the trained weights of a target
 network through a learned generator. It has emerged as a new direction for acquiring model
