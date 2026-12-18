@@ -16,9 +16,10 @@ A Benchmark for Neural Network Parameter Generation (ICLR 2027)
 
 ## News
 
-- **[2026-12]** ParaGen-Bench is accepted to ICLR 2027.
-- **[2026-12]** The benchmark dataset is available on
-  [Hugging Face](https://huggingface.co/datasets/AnonymousAuthorEE33/ParaGen-Bench).
+- **[2026-12]** The benchmark dataset is available
+  ([Hugging Face](https://huggingface.co/datasets/AnonymousAuthorEE33/ParaGen-Bench)).
+- **[2026-12]** ParaGen-Bench is accepted to ICLR 2027. The paper is available
+  ([OpenReview](https://openreview.net/forum?id=Bei9paiRkB)).
 
 ## Overview
 
