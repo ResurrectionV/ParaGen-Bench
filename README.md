@@ -61,6 +61,12 @@ Full denotes full-parameter generation and LoRA denotes low-rank adapter generat
 adapters use rank 16 and alpha 32 on a frozen backbone; the target modules of each pair are
 recorded in its configuration file.
 
+<p align="center">
+<img src="figures/Dataset_Statistics.png" alt="Dataset statistics" width="60%">
+<br>
+<em>Dataset statistics.</em>
+</p>
+
 ## Installation
 
 ```bash
@@ -115,6 +121,12 @@ The dataset card on the Hub documents the remaining cases (text classification, 
 learning, multimodal pairs).
 
 ## Data format
+
+<p align="center">
+<img src="figures/Construction_Pipeline.png" alt="Construction pipeline" width="100%">
+<br>
+<em>Construction pipeline.</em>
+</p>
 
 ```
 metadata/registry/<task>.json                  one registry per task
