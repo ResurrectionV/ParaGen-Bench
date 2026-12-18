@@ -124,25 +124,6 @@ model = PeftModel.from_pretrained(base, f"{root}/{run['pool_path']}/step00201")
 <img src="figures/Construction_Pipeline.png" alt="Construction pipeline" width="100%">
 </p>
 
-## Evaluation
-
-All methods generate parameters for the same target model and are scored on the same
-downstream test set.
-
-1. Train the generator on the checkpoint pool of the pair. Prompt-conditioned methods use the
-   30 training prompts and are evaluated on the 10 held-out test prompts. Data-conditioned
-   methods take their conditioning examples from the task data. Unconditional methods receive
-   no condition.
-2. Generate parameters and load them into the target architecture.
-3. Score them with the task metric. The reported number is always downstream performance, not
-   reconstruction error in parameter space.
-4. Train each generator with 5 random seeds and sample 10 parameter sets per seed. Report the
-   mean and the standard deviation over the 50 evaluations. Deterministic generators are
-   aggregated over the 5 seeds.
-
-Generator checkpoints are selected without the downstream test set. The trained model of each
-pair is the reference value.
-
 ## Baselines
 
 The paper evaluates ten methods and our LPG.
