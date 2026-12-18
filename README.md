@@ -6,7 +6,7 @@ A Benchmark for Neural Network Parameter Generation (ICLR 2027)
 
 <p align="center">
 <a href="https://openreview.net/forum?id=Bei9paiRkB">Paper</a> ·
-<a href="https://huggingface.co/datasets/AnonymousAuthorEE33/ParaGen-Bench">Checkpoint pools</a> ·
+<a href="https://huggingface.co/datasets/AnonymousAuthorEE33/ParaGen-Bench">Benchmark Dataset</a> ·
 <a href="#quick-start">Quick start</a> ·
 <a href="#lpg">LPG</a> ·
 <a href="#citation">Citation</a>
