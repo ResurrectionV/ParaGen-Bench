@@ -142,8 +142,6 @@ The paper evaluates ten methods and our LPG.
 | LLM-conditioned | NeuroGen | prompt + data samples | — |
 | LLM-conditioned | **LPG (ours)** | prompt | this repository |
 
-The generator configuration of every method is listed in Appendix A.4 of the paper.
-
 ## LPG
 
 `lpg/` contains our baseline, LLM-instructed Parameter Generation. Stage 1 trains a VAE over
