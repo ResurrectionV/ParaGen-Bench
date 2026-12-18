@@ -165,9 +165,7 @@ bash pipeline_cifar10_mobilenetv3.sh 0
 ## License
 
 The code in this repository is released under the [MIT License](LICENSE). The benchmark dataset
-is released under the [CC BY 4.0 License](https://creativecommons.org/licenses/by/4.0/). The
-LoRA checkpoints are derivatives of their base models and remain subject to the licenses of
-those models.
+is released under the [CC BY 4.0 License](https://creativecommons.org/licenses/by/4.0/). 
 
 ## Questions and Feedback
 
