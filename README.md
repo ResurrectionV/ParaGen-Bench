@@ -162,10 +162,6 @@ export LPG_DATA_ROOT=./data
 bash pipeline_cifar10_mobilenetv3.sh 0                   # argument: GPU id
 ```
 
-The script trains both stages, generates parameters and writes the scores to
-`runs/cifar10_mobilenetv3/eval_stage2/summary.json`. To run another pair, copy the example
-module and adapt the checkpoint directory, the model constructor and the evaluation function.
-
 ## Citation
 
 ```bibtex
