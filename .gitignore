@@ -21,6 +21,7 @@ env/
 # Training outputs
 runs/
 outputs/
+data/
 checkpoint/
 checkpoints/
 
