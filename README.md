@@ -162,6 +162,14 @@ export LPG_DATA_ROOT=./data
 bash pipeline_cifar10_mobilenetv3.sh 0                   # argument: GPU id
 ```
 
+## License
+
+The code in this repository is released under the [MIT License](LICENSE). The benchmark dataset
+is released under the license stated on its
+[dataset card](https://huggingface.co/datasets/AnonymousAuthorEE33/ParaGen-Bench). The LoRA
+checkpoints are derivatives of their base models and remain subject to the licenses of those
+models.
+
 ## Citation
 
 ```bibtex
@@ -174,11 +182,7 @@ bash pipeline_cifar10_mobilenetv3.sh 0                   # argument: GPU id
 }
 ```
 
-## License
+## Get in touch
 
-The code in this repository is released under the MIT License. The LoRA checkpoints are
-derivatives of their base models and remain subject to the licenses of those models.
-
-## Contact
-
-Please open an issue in this repository.
+For questions about the benchmark or the code, please open an issue or contact
+[chl0045@auburn.edu](mailto:chl0045@auburn.edu).
