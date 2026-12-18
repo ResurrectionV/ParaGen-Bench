@@ -14,6 +14,12 @@ A Benchmark for Neural Network Parameter Generation (ICLR 2027)
 
 <!-- TODO: overview figure (Figure 1 of the paper) -->
 
+## News
+
+- **[2026-12]** ParaGen-Bench is accepted to ICLR 2027.
+- **[2026-12]** The benchmark dataset is available on
+  [Hugging Face](https://huggingface.co/datasets/AnonymousAuthorEE33/ParaGen-Bench).
+
 ## Overview
 
 Neural network parameter generation is a paradigm of producing the trained weights of a target
