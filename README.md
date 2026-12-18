@@ -80,9 +80,6 @@ conda create -n paragen python=3.12 -y && conda activate paragen
 pip install -r requirements.txt
 ```
 
-No container is needed. The code generation pairs execute model-written programs during
-evaluation, so run those evaluations in an isolated environment.
-
 ## Quick start
 
 Download the metadata and the pool of one pair, then load a checkpoint.
