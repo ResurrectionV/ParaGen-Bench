@@ -169,6 +169,11 @@ is released under the [CC BY 4.0 License](https://creativecommons.org/licenses/b
 LoRA checkpoints are derivatives of their base models and remain subject to the licenses of
 those models.
 
+## Questions and Feedback
+
+For questions about the benchmark or the code, please open an issue or contact
+[chl0045@auburn.edu](mailto:chl0045@auburn.edu).
+
 ## Citation
 
 ```bibtex
@@ -180,8 +185,3 @@ those models.
   url       = {https://openreview.net/forum?id=Bei9paiRkB}
 }
 ```
-
-## Get in touch
-
-For questions about the benchmark or the code, please open an issue or contact
-[chl0045@auburn.edu](mailto:chl0045@auburn.edu).
