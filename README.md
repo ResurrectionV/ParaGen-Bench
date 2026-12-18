@@ -57,9 +57,13 @@ prompt-conditioned latent generation.
 | Reinforcement learning | MLP-based PPO and DQN agents | CartPole-v1, Acrobot-v1, LunarLander-v3 | Full | Episodic return | 6 | 600 | 300 |
 | **Total** | **41** | **29** | | | **285** | **44,000** | **14,250** |
 
-Full denotes full-parameter generation and LoRA denotes low-rank adapter generation. All LoRA
-adapters use rank 16 and alpha 32 on a frozen backbone; the target modules of each pair are
-recorded in its configuration file.
+The benchmark contains 10,000 (22.7%) checkpoints for image classification, 14,000 (31.8%) for
+text classification, 7,000 (15.9%) for image segmentation, 2,400 (5.5%) for mathematical
+reasoning, 8,400 (19.1%) for code generation, 1,600 (3.6%) for multimodal understanding, and
+600 (1.4%) for reinforcement learning. The corresponding prompt annotations are 2,500 (17.5%),
+3,500 (24.6%), 1,750 (12.3%), 1,200 (8.4%), 4,200 (29.5%), 800 (5.6%), and 300 (2.1%). Each
+architecture–dataset pair is associated with 50 natural-language prompts, resulting in 14,250
+prompt annotations across 285 pairs.
 
 <p align="center">
 <img src="figures/Dataset_Statistics.png" alt="Dataset statistics" width="60%">
