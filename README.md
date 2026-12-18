@@ -5,13 +5,14 @@ A Benchmark for Neural Network Parameter Generation (ICLR 2027)
 </p>
 
 <p align="center">
+<a href="https://openreview.net/forum?id=Bei9paiRkB">Paper</a> ·
 <a href="https://huggingface.co/datasets/AnonymousAuthorEE33/ParaGen-Bench">Checkpoint pools</a> ·
 <a href="#quick-start">Quick start</a> ·
 <a href="#lpg">LPG</a> ·
 <a href="#citation">Citation</a>
 </p>
 
-<!-- TODO: paper link, overview figure (Figure 1 of the paper) -->
+<!-- TODO: overview figure (Figure 1 of the paper) -->
 
 ## Overview
 
@@ -212,10 +213,11 @@ module and adapt the checkpoint directory, the model constructor and the evaluat
 
 ```bibtex
 @inproceedings{li2027paragenbench,
-  title     = {ParaGen-Bench: A Benchmark for Neural Network Parameter Generation},
+  title     = {{ParaGen-Bench}: A Benchmark for Neural Network Parameter Generation},
   author    = {Li, Chenjia and Huang, Ruiquan and Zhang, Yusen and Li, Xi and Wang, Jiaqi},
-  booktitle = {International Conference on Learning Representations},
-  year      = {2027}
+  booktitle = {The Fifteenth International Conference on Learning Representations},
+  year      = {2027},
+  url       = {https://openreview.net/forum?id=Bei9paiRkB}
 }
 ```
 
