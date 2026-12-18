@@ -1,0 +1,9 @@
+torch>=2.4
+torchvision>=0.19
+timm>=1.0.9
+transformers>=4.57
+peft>=0.17
+huggingface_hub>=0.36
+safetensors>=0.4
+numpy
+tqdm

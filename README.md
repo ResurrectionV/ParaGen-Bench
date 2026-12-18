@@ -53,7 +53,7 @@ of the language model.
 git clone https://github.com/ResurrectionV/ParaGen-Bench.git
 cd ParaGen-Bench
 conda create -n paragen python=3.10 -y && conda activate paragen
-pip install -r requirements.txt   # TODO: add requirements.txt
+pip install -r requirements.txt
 ```
 
 No container is needed. The code generation cells execute model-written programs during
