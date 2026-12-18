@@ -34,17 +34,6 @@ multimodal tasks. Finally, we propose simple yet effective LLM-instructed parame
 (LPG), a two-stage baseline that combines structure-aware weight tokenization with
 prompt-conditioned latent generation.
 
-The benchmark is organised in architecture–dataset pairs. Each of the **285** pairs comes with
-
-- a converged **trained model**,
-- a **checkpoint pool** collected from it (200 or 100 checkpoints),
-- 50 **natural-language prompts** describing the target (30 train / 10 val / 10 test), and
-- **structured metadata** with the training configuration, the training and collection
-  trajectories, and the downstream performance of the checkpoints.
-
-A generator is trained on the pool of a pair. Its generated parameters are loaded into the
-target architecture and scored on the downstream task.
-
 ## Benchmark at a glance
 
 | Domain | Architectures | Datasets | Target | Metric | Pairs | Checkpoints | Prompts |
