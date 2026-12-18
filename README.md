@@ -136,7 +136,7 @@ The paper evaluates ten methods and our LPG.
 | Diffusion | TINA | prompt | reimplemented from the paper |
 | Diffusion | LoRAGen | prompt | [tsinghua-fib-lab/LoRAGen](https://github.com/tsinghua-fib-lab/LoRAGen) |
 | Hypernetwork | SANE | none | [HSG-AIML/SANE](https://github.com/HSG-AIML/SANE) |
-| Hypernetwork | HyperTransformer | data samples | reimplemented in PyTorch from the paper |
+| Hypernetwork | HyperTransformer | data samples | reimplemented in PyTorch from the paper and the [official code](https://github.com/google-research/google-research/tree/master/hypertransformer) |
 | Hypernetwork | DnD | prompt | [jerryliang24/Drag-and-Drop-LLMs](https://github.com/jerryliang24/Drag-and-Drop-LLMs) |
 | Hypernetwork | T2L | prompt | [SakanaAI/text-to-lora](https://github.com/SakanaAI/text-to-lora) |
 | LLM-conditioned | NeuroGen | prompt + data samples | — |
