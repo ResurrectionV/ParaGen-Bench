@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # End-to-end LPG pipeline on CIFAR-10 / MobileNetV3-Large.
 #
-#   1. Stage-1: train TokenVAE on the 50 collect ckpts
+#   1. Stage-1: train TokenVAE on the checkpoint pool
 #   2. Stage-2: train Projector(prompt → μ)
 #   3. Generate: sample N state_dicts (Stage-1 only AND Stage-1+Stage-2)
 #                and evaluate each on the CIFAR-10 val set
