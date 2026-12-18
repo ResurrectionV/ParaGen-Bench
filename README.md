@@ -157,9 +157,9 @@ examples/             one task module per pair (template: cifar10_mobilenetv3.py
 Run the full pipeline on CIFAR-10 / MobileNetV3-Large:
 
 ```bash
-export LPG_CIFAR10_MOBILENETV3_CKPT_DIR=/path/to/pool    # directory of *.pth checkpoints
+export LPG_CIFAR10_MOBILENETV3_CKPT_DIR=/path/to/pool
 export LPG_DATA_ROOT=./data
-bash pipeline_cifar10_mobilenetv3.sh 0                   # argument: GPU id
+bash pipeline_cifar10_mobilenetv3.sh 0
 ```
 
 ## License
