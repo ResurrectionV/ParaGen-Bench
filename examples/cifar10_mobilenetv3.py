@@ -1,4 +1,4 @@
-"""Example task: CIFAR-10 with timm `mobilenetv3_large_100`.
+"""Example task: CIFAR-10 with timm `mobilenetv3_large_100` (MobileNetV3-Large).
 
 Defines the contract every task module needs:
 
