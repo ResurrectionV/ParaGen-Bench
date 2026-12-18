@@ -1,4 +1,4 @@
-"""LPG — text-to-weights via TokenVAE + Projector.
+"""LPG — LLM-instructed Parameter Generation (TokenVAE + Projector).
 
 Pipeline:
     state_dict ──filter──► raw_dict ──LearnableNormalizer──► normalised
