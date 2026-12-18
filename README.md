@@ -1,67 +1,68 @@
 <h1 align="center">ParaGen-Bench</h1>
 
 <p align="center">
-A benchmark for neural network parameter generation across seven tasks.
+A Benchmark for Neural Network Parameter Generation (ICLR 2027)
 </p>
 
 <p align="center">
-<a href="TODO-paper-link">Paper (ICLR 2027)</a> ·
 <a href="https://huggingface.co/datasets/AnonymousAuthorEE33/ParaGen-Bench">Checkpoint pools</a> ·
+<a href="#quick-start">Quick start</a> ·
+<a href="#lpg">LPG</a> ·
 <a href="#citation">Citation</a>
 </p>
 
-<!-- TODO: overview figure -->
+<!-- TODO: paper link, overview figure (Figure 1 of the paper) -->
 
 ## Overview
 
-Parameter generation methods produce the weights of a target network with a generative model
-instead of training the network. ParaGen-Bench gives these methods a common set of targets and
-a common evaluation protocol.
+Neural network parameter generation produces the trained weights of a target network with a
+learned generator. ParaGen-Bench gives these methods a common set of targets and a common
+evaluation protocol. It contains **44,000 trained checkpoints** across **41 architectures** and
+**29 datasets** in seven task domains, and **14,250 prompts**.
 
-The benchmark is organised in **cells**. A cell is one `<architecture>__<dataset>` pair with
+The benchmark is organised in architecture–dataset pairs. Each of the **285** pairs comes with
 
-- a converged **base checkpoint**,
-- a **checkpoint pool** collected from it (100 or 200 checkpoints),
-- 50 **text prompts** describing the target model (30 train / 10 val / 10 test), and
-- a **registry record** with the training configuration, the collection configuration and the
-  score of the base checkpoint and of the pool.
+- a converged **trained model**,
+- a **checkpoint pool** collected from it (200 or 100 checkpoints),
+- 50 **natural-language prompts** describing the target (30 train / 10 val / 10 test), and
+- **structured metadata** with the training configuration, the training and collection
+  trajectories, and the downstream performance of the checkpoints.
 
-A generator is trained on the pool of a cell. Its generated weights are loaded into the target
-architecture and scored on the cell's dataset.
+A generator is trained on the pool of a pair. Its generated parameters are loaded into the
+target architecture and scored on the downstream task.
 
 ## Benchmark at a glance
 
-| Task | Targets | Datasets | Cells | Pool size | Metric |
-|---|---|---|---|---|---|
-| Image classification | 10 architectures (MLP, CNN, ResNet, ConvNeXt, MobileNet, ViT) | CIFAR-10, Fashion-MNIST, MNIST, SVHN, Tiny-ImageNet | 50 | 200 | accuracy |
-| Text classification | 14 architectures (MLP, RNN, LSTM, BERT, RoBERTa, DeBERTa, ELECTRA, GPT-2, T5) | AG News, GoEmotions, IMDb, SST-2, TREC | 70 | 200 | accuracy / micro-F1 |
-| Image segmentation | 10 architectures (FCN, U-Net, SegNet, LR-ASPP, DeepLabV3, SegFormer) | CamVid, ISIC 2018, Oxford-IIIT Pet, PASCAL Context, PASCAL VOC 2012 | 44 | 200 | mIoU |
-| Reinforcement learning | DQN, PPO | Acrobot, CartPole, LunarLander | 6 | 100 | episodic return |
-| Code generation | LoRA on 6 LLMs (Qwen3 1.7B/4B, Llama-3.2 1B/3B, Gemma-2 2B, Gemma-3 1B) | MBPP, APPS, 12 KodCode subsets | 77 | 100 | pass@1 |
-| Mathematical reasoning | LoRA on the same 6 LLMs | GSM8K, MATH, MathQA, AQuA | 23 | 100 | exact match |
-| Multimodal understanding | LoRA on 4 VLMs (Qwen3-VL 2B/4B, InternVL3 2B, Gemma-3 4B) | ScienceQA, A-OKVQA, ChartQA, MMMU | 15 | 100 | answer match |
-| **Total** | | | **285** | **44,900 checkpoints** | |
+| Domain | Architectures | Datasets | Target | Metric | Pairs | Checkpoints | Prompts |
+|---|---|---|---|---|---|---|---|
+| Image classification | MLP-mini, CNN-mini, ResNet-mini, ViT-mini, ResNet-18, MobileNetV3-Large, ConvNeXt-Pico, ViT-Small, ConvNeXt-Tiny, MobileNetV4-Hybrid-Large-075 | MNIST, CIFAR-10, SVHN, Fashion-MNIST, TinyImageNet | Full | Accuracy | 50 | 10,000 | 2,500 |
+| Text classification | MLP-mini, RNN, LSTM, Transformer-mini, BERT-tiny, BERT-Base, DistilBERT, RoBERTa-Base, GPT-2 Small, T5-Small, DeBERTa-v3-Small, ELECTRA-Small, DeBERTa-v3-XSmall, DistilRoBERTa-Base | SST-2, AG News, IMDB, TREC, GoEmotions | Full | Accuracy, micro-F1, macro-F1 | 70 | 14,000 | 3,500 |
+| Image segmentation | UNet-mini, SegNet-mini, ViT-mini, MobileNetV3-Small, DeepLabV3-ResNet50, FCN-ResNet50, SegFormer-B2 | Oxford-IIIT Pet, ISIC2018, CamVid, Pascal Context, VOC2012 | Full | mIoU, Dice | 35 | 7,000 | 1,750 |
+| Mathematical reasoning | Llama-3.2-1B, Llama-3.2-3B, Qwen3-1.7B-Base, Qwen3-4B-Base, Gemma-2-2B, Gemma-3-1B | GSM8K, MATH, AQuA-RAT, MathQA | LoRA | Pass@1, Accuracy | 24 | 2,400 | 1,200 |
+| Code generation | same six LLMs | MBPP, APPS, KodCode-V1 (12 subsets) | LoRA | Pass@1 | 84 | 8,400 | 4,200 |
+| Multimodal understanding | Qwen3-VL-2B-Instruct, Qwen3-VL-4B-Instruct, InternVL3-2B, Gemma-3-4B-IT | ScienceQA, A-OKVQA, ChartQA, MMMU | LoRA | Accuracy | 16 | 1,600 | 800 |
+| Reinforcement learning | MLP-based PPO and DQN agents | CartPole-v1, Acrobot-v1, LunarLander-v3 | Full | Episodic return | 6 | 600 | 300 |
+| **Total** | **41** | **29** | | | **285** | **44,000** | **14,250** |
 
-<!-- TODO: check the counts against the final paper tables -->
-
-All LoRA adapters use rank 16, alpha 32, and are attached to the attention and MLP projections
-of the language model.
+Full denotes full-parameter generation and LoRA denotes low-rank adapter generation. All LoRA
+adapters use rank 16 and alpha 32 on a frozen backbone; the target modules of each pair are
+recorded in its configuration file.
 
 ## Installation
 
 ```bash
 git clone https://github.com/ResurrectionV/ParaGen-Bench.git
 cd ParaGen-Bench
-conda create -n paragen python=3.10 -y && conda activate paragen
+conda create -n paragen python=3.12 -y && conda activate paragen
 pip install -r requirements.txt
 ```
 
-No container is needed. The code generation cells execute model-written programs during
+No container is needed. The code generation pairs execute model-written programs during
 evaluation, so run those evaluations in an isolated environment.
 
 ## Quick start
 
-Download the metadata and the pool of one cell, then load a checkpoint.
+Download the metadata and the pool of one pair, then load a checkpoint.
 
 ```python
 import glob, json, torch
@@ -73,9 +74,9 @@ arch, dataset = cell.split("__")
 
 root = snapshot_download(REPO, repo_type="dataset", allow_patterns=[
     f"ckpt/{task}/{cell}/*",              # checkpoint pool
-    f"zoo/{dataset}/{arch}/*",            # base checkpoint
+    f"zoo/{dataset}/{arch}/*",            # trained model
     f"prompt/{task}/{cell}.json",         # 50 prompts
-    f"metadata/registry/{task}.json",     # registry
+    f"metadata/registry/{task}.json",     # metadata
 ])
 
 registry = json.load(open(f"{root}/metadata/registry/{task}.json"))
@@ -87,7 +88,7 @@ state_dict = torch.load(pool[0], map_location="cpu")["model_state_dict"]
 prompts = json.load(open(f"{root}/prompt/{task}/{cell}.json"))   # keys: train / val / test
 ```
 
-LoRA cells store one PEFT adapter per directory:
+LoRA pairs store one PEFT adapter per directory:
 
 ```python
 from transformers import AutoModelForCausalLM
@@ -98,7 +99,7 @@ model = PeftModel.from_pretrained(base, f"{root}/{run['pool_path']}/step00201")
 ```
 
 The dataset card on the Hub documents the remaining cases (text classification, reinforcement
-learning, multimodal cells).
+learning, multimodal pairs).
 
 ## Data format
 
@@ -106,87 +107,90 @@ learning, multimodal cells).
 metadata/registry/<task>.json                  one registry per task
 metadata/configs/<task>/<cell>/<model_id>/     config.json, collect_config.json
 prompt/<task>/<cell>.json                      50 prompts, 30 / 10 / 10
-zoo/<dataset>/<arch>/<model_id>                base checkpoint
+zoo/<dataset>/<arch>/<model_id>                trained model
 ckpt/<task>/<cell>/<model_id>/                 checkpoint pool
 ```
 
-Each cell has three metadata files.
+`<cell>` is the pair key `<arch>__<dataset>`. Each pair has three metadata files.
 
-**`config.json`: how the base checkpoint was trained.** Initialisation (random, pretrained
-weights, or a frozen language model with a new LoRA adapter), optimiser, learning rate, schedule,
-epochs, batch size, seed, and which parameters are trained.
+**`config.json`: how the trained model was obtained.** Initialisation, optimiser, learning
+rate, schedule, epochs, batch size, seed, and which parameters are trained.
 
-**`collect_config.json`: how the pool was collected.** Every pool is a short stretch of the
-optimisation trajectory that starts at the base checkpoint:
+**`collect_config.json`: how the pool was collected.** Every pool is a stretch of the
+optimisation trajectory that starts at the trained model:
 
-1. Load the base checkpoint and keep the same set of trainable parameters.
-2. Continue training with a small learning rate and a new seed.
-3. Discard the first 200 steps.
-4. Save a checkpoint at a fixed interval until the pool is full.
+1. Train the target model to convergence and select the checkpoint with the best validation
+   performance.
+2. Continue optimisation from this checkpoint with a newly initialised optimiser and a
+   learning rate selected for the pair.
+3. Save consecutive checkpoints until the pool is full: 200 for image classification, text
+   classification and image segmentation; 100 for mathematical reasoning, code generation,
+   multimodal understanding and reinforcement learning.
 
-| Task | Learning rate | Save interval | Pool size |
-|---|---|---|---|
-| Image classification, image segmentation | 1e-5 | every step | 200 |
-| Text classification | 1e-6 | fixed interval, set per cell | 200 |
-| Reinforcement learning | 1e-4 | every 200 environment steps | 100 |
-| LoRA (code, math, multimodal) | 1e-4 or 3e-5 | every step | 100 |
+The learning rate, the stabilisation period and the save interval of a pair are recorded in
+its `collect_config.json`.
 
-<!-- TODO: the values above are from representative cells; confirm they hold for every cell of a task -->
+**Registry record: results and paths.** For every pair the registry stores
 
-**Registry record: results and paths.** For every cell the registry stores
-
-- the identity of the cell (task, architecture or base model, dataset, model id),
+- the identity of the pair (task, architecture or base model, dataset, model id),
 - the training and collection hyperparameters,
-- the score of the base checkpoint and the scores of the pool (mean, standard deviation,
-  minimum, maximum),
-- the evaluation protocol (split, number of examples, metric, decoding budget for LLM cells),
+- the loss and validation trajectories,
+- the performance of the trained model and of the pool checkpoints,
 - the parameter counts and the hardware, and
-- `ckpt_path` (base checkpoint) and `pool_path` (pool).
+- `ckpt_path` (trained model) and `pool_path` (pool).
+
+LoRA records also store the base-model identifier, the rank, the scaling factor and the target
+modules.
 
 ## Evaluation
 
-A generator is evaluated per cell:
+All methods generate parameters for the same target model and are scored on the same
+downstream test set.
 
-1. Train the generator on the checkpoint pool of the cell. Conditional generators use the
-   training prompts.
-2. Generate weights and load them into the target architecture.
-3. Score them with the metric and the split recorded in the registry.
-4. Report the mean and the standard deviation over 10 generated samples.
+1. Train the generator on the checkpoint pool of the pair. Prompt-conditioned methods use the
+   30 training prompts and are evaluated on the 10 held-out test prompts. Data-conditioned
+   methods take their conditioning examples from the task data. Unconditional methods receive
+   no condition.
+2. Generate parameters and load them into the target architecture.
+3. Score them with the task metric. The reported number is always downstream performance, not
+   reconstruction error in parameter space.
+4. Train each generator with 5 random seeds and sample 10 parameter sets per seed. Report the
+   mean and the standard deviation over the 50 evaluations. Deterministic generators are
+   aggregated over the 5 seeds.
 
-<!-- TODO: confirm "10 samples" matches the paper -->
-
-Two reference values come with every cell: the score of the base checkpoint and the mean score
-of the pool. A generated model that matches the pool mean has reached the quality of its
-training data.
+Generator checkpoints are selected without the downstream test set. The trained model of each
+pair is the reference value.
 
 ## Baselines
 
-The paper evaluates the following methods. We link to the official implementations.
+The paper evaluates ten methods and our LPG.
 
-| Method | Condition | Code |
-|---|---|---|
-| P-Diff | none | [NUS-HPC-AI-Lab/Neural-Network-Diffusion](https://github.com/NUS-HPC-AI-Lab/Neural-Network-Diffusion) |
-| RPG | class / task embedding | [NUS-HPC-AI-Lab/Recurrent-Parameter-Generation](https://github.com/NUS-HPC-AI-Lab/Recurrent-Parameter-Generation) |
-| SANE | none | [HSG-AIML/SANE](https://github.com/HSG-AIML/SANE) |
-| D2NWG | dataset images | [sorobedio/DNNWG](https://github.com/sorobedio/DNNWG) |
-| TINA | text | TODO |
-| HyperTransformer | support set | TODO |
-| NeuroGen | text | TODO |
-| DnD | prompts | [jerryliang24/Drag-and-Drop-LLMs](https://github.com/jerryliang24/Drag-and-Drop-LLMs) |
-| T2L | task description | TODO |
-| **LPG (ours)** | text | this repository |
+| Paradigm | Method | Condition | Code |
+|---|---|---|---|
+| Diffusion | P-Diff | none | [NUS-HPC-AI-Lab/Neural-Network-Diffusion](https://github.com/NUS-HPC-AI-Lab/Neural-Network-Diffusion) |
+| Diffusion | RPG | none | [NUS-HPC-AI-Lab/Recurrent-Parameter-Generation](https://github.com/NUS-HPC-AI-Lab/Recurrent-Parameter-Generation) |
+| Diffusion | D2NWG | dataset samples | [sorobedio/DNNWG](https://github.com/sorobedio/DNNWG) |
+| Diffusion | TINA | prompt | reimplemented from the paper |
+| Diffusion | LoRAGen | prompt | [tsinghua-fib-lab/LoRAGen](https://github.com/tsinghua-fib-lab/LoRAGen) |
+| Hypernetwork | SANE | none | [HSG-AIML/SANE](https://github.com/HSG-AIML/SANE) |
+| Hypernetwork | HyperTransformer | support set | reimplemented in PyTorch from the paper |
+| Hypernetwork | DnD | unlabeled task prompts | [jerryliang24/Drag-and-Drop-LLMs](https://github.com/jerryliang24/Drag-and-Drop-LLMs) |
+| Hypernetwork | T2L | task description | [SakanaAI/text-to-lora](https://github.com/SakanaAI/text-to-lora) |
+| LLM-conditioned | NeuroGen | instruction and data samples | — |
+| LLM-conditioned | **LPG (ours)** | prompt | this repository |
 
-The generator configurations used for each method are listed in the appendix of the paper.
+The generator configuration of every method is listed in Appendix A.4 of the paper.
 
 ## LPG
 
-`lpg/` contains our method, LLM-instructed Parameter Generation. It has two stages: a token VAE
-over the checkpoint pool, and a projector that maps a text embedding to the latent mean.
+`lpg/` contains our baseline, LLM-instructed Parameter Generation. Stage 1 trains a VAE over
+structure-aware weight tokens. Stage 2 trains a lightweight MLP projector that maps the prompt
+embedding of a frozen language model into the VAE latent space.
 
 ```
 lpg/                  tokenisation, positional embedding, token VAE, projector, inference
 scripts/              train_stage1.py, train_stage2.py, generate.py
-examples/             one task module per cell (template: cifar10_mobilenetv3.py)
+examples/             one task module per pair (template: cifar10_mobilenetv3.py)
 ```
 
 Run the full pipeline on CIFAR-10 / MobileNetV3-Large:
@@ -197,14 +201,19 @@ export LPG_DATA_ROOT=./data
 bash pipeline_cifar10_mobilenetv3.sh 0                   # argument: GPU id
 ```
 
-The script trains both stages, generates weights and writes the scores to
-`runs/cifar10_mobilenetv3/eval_stage2/summary.json`. To run another cell, copy the example
+The script trains both stages, generates parameters and writes the scores to
+`runs/cifar10_mobilenetv3/eval_stage2/summary.json`. To run another pair, copy the example
 module and adapt the checkpoint directory, the model constructor and the evaluation function.
 
 ## Citation
 
 ```bibtex
-TODO
+@inproceedings{li2027paragenbench,
+  title     = {ParaGen-Bench: A Benchmark for Neural Network Parameter Generation},
+  author    = {Li, Chenjia and Huang, Ruiquan and Zhang, Yusen and Li, Xi and Wang, Jiaqi},
+  booktitle = {International Conference on Learning Representations},
+  year      = {2027}
+}
 ```
 
 ## License
@@ -214,4 +223,4 @@ derivatives of their base models and remain subject to the licenses of those mod
 
 ## Contact
 
-TODO
+Please open an issue in this repository.
