@@ -1,4 +1,4 @@
-"""Helpers shared by train_stage1 / train_stage2 / generate."""
+"""Helpers shared by train_stage1.py, train_stage2.py and generate.py."""
 from __future__ import annotations
 
 import importlib.util
