@@ -118,9 +118,6 @@ base = AutoModelForCausalLM.from_pretrained(run["base_model_name"])
 model = PeftModel.from_pretrained(base, f"{root}/{run['pool_path']}/step00201")
 ```
 
-The dataset card on the Hub documents the remaining cases (text classification, reinforcement
-learning, multimodal pairs).
-
 ## Data format
 
 <p align="center">
