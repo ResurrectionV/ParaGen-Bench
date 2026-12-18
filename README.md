@@ -132,14 +132,14 @@ The paper evaluates ten methods and our LPG.
 |---|---|---|---|
 | Diffusion | P-Diff | none | [NUS-HPC-AI-Lab/Neural-Network-Diffusion](https://github.com/NUS-HPC-AI-Lab/Neural-Network-Diffusion) |
 | Diffusion | RPG | none | [NUS-HPC-AI-Lab/Recurrent-Parameter-Generation](https://github.com/NUS-HPC-AI-Lab/Recurrent-Parameter-Generation) |
-| Diffusion | D2NWG | dataset samples | [sorobedio/DNNWG](https://github.com/sorobedio/DNNWG) |
+| Diffusion | D2NWG | data samples | [sorobedio/DNNWG](https://github.com/sorobedio/DNNWG) |
 | Diffusion | TINA | prompt | reimplemented from the paper |
 | Diffusion | LoRAGen | prompt | [tsinghua-fib-lab/LoRAGen](https://github.com/tsinghua-fib-lab/LoRAGen) |
 | Hypernetwork | SANE | none | [HSG-AIML/SANE](https://github.com/HSG-AIML/SANE) |
-| Hypernetwork | HyperTransformer | support set | reimplemented in PyTorch from the paper |
-| Hypernetwork | DnD | unlabeled task prompts | [jerryliang24/Drag-and-Drop-LLMs](https://github.com/jerryliang24/Drag-and-Drop-LLMs) |
-| Hypernetwork | T2L | task description | [SakanaAI/text-to-lora](https://github.com/SakanaAI/text-to-lora) |
-| LLM-conditioned | NeuroGen | instruction and data samples | — |
+| Hypernetwork | HyperTransformer | data samples | reimplemented in PyTorch from the paper |
+| Hypernetwork | DnD | prompt | [jerryliang24/Drag-and-Drop-LLMs](https://github.com/jerryliang24/Drag-and-Drop-LLMs) |
+| Hypernetwork | T2L | prompt | [SakanaAI/text-to-lora](https://github.com/SakanaAI/text-to-lora) |
+| LLM-conditioned | NeuroGen | prompt + data samples | — |
 | LLM-conditioned | **LPG (ours)** | prompt | this repository |
 
 The generator configuration of every method is listed in Appendix A.4 of the paper.
