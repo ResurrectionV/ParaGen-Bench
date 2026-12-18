@@ -118,52 +118,11 @@ base = AutoModelForCausalLM.from_pretrained(run["base_model_name"])
 model = PeftModel.from_pretrained(base, f"{root}/{run['pool_path']}/step00201")
 ```
 
-## Data format
+## Dataset construction pipeline
 
 <p align="center">
 <img src="figures/Construction_Pipeline.png" alt="Construction pipeline" width="100%">
-<br>
-<em>Construction pipeline.</em>
 </p>
-
-```
-metadata/registry/<task>.json                  one registry per task
-metadata/configs/<task>/<cell>/<model_id>/     config.json, collect_config.json
-prompt/<task>/<cell>.json                      50 prompts, 30 / 10 / 10
-zoo/<dataset>/<arch>/<model_id>                trained model
-ckpt/<task>/<cell>/<model_id>/                 checkpoint pool
-```
-
-`<cell>` is the pair key `<arch>__<dataset>`. Each pair has three metadata files.
-
-**`config.json`: how the trained model was obtained.** Initialisation, optimiser, learning
-rate, schedule, epochs, batch size, seed, and which parameters are trained.
-
-**`collect_config.json`: how the pool was collected.** Every pool is a stretch of the
-optimisation trajectory that starts at the trained model:
-
-1. Train the target model to convergence and select the checkpoint with the best validation
-   performance.
-2. Continue optimisation from this checkpoint with a newly initialised optimiser and a
-   learning rate selected for the pair.
-3. Save consecutive checkpoints until the pool is full: 200 for image classification, text
-   classification and image segmentation; 100 for mathematical reasoning, code generation,
-   multimodal understanding and reinforcement learning.
-
-The learning rate, the stabilisation period and the save interval of a pair are recorded in
-its `collect_config.json`.
-
-**Registry record: results and paths.** For every pair the registry stores
-
-- the identity of the pair (task, architecture or base model, dataset, model id),
-- the training and collection hyperparameters,
-- the loss and validation trajectories,
-- the performance of the trained model and of the pool checkpoints,
-- the parameter counts and the hardware, and
-- `ckpt_path` (trained model) and `pool_path` (pool).
-
-LoRA records also store the base-model identifier, the rank, the scaling factor and the target
-modules.
 
 ## Evaluation
 
